@@ -11,7 +11,7 @@ metadata:
   title: Odoo
   description: All your business on one platform.
   icon: https://raw.githubusercontent.com/abidals/odoo-Olares/main/icon.png
-  version: '1.0.0'
+  version: '1.0.2'
   categories:
   - workspace
   tags:

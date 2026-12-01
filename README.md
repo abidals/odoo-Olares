@@ -27,8 +27,8 @@ It is designed to be installed on any Olares instance (amd64 or arm64).
 ### From a GitHub release
 
 ```bash
-curl -LO https://github.com/abidals/odoo-Olares/releases/download/v1.0.0/odoo-1.0.0.tgz
-olares-cli market upload odoo-1.0.0.tgz
+curl -LO https://github.com/abidals/odoo-Olares/releases/download/v1.0.2/odoo-1.0.2.tgz
+olares-cli market upload odoo-1.0.2.tgz
 ```
 
 Then open **Market → Local Sources → Upload → Odoo → Install** and enter the
@@ -40,7 +40,7 @@ install time. Note that `--env` exposes the password to your process list and
 shell history:
 
 ```bash
-olares-cli market install odoo -s upload --version 1.0.0 --watch \
+olares-cli market install odoo -s upload --version 1.0.2 --watch \
   --env ADMIN_EMAIL=you@example.com \
   --env ADMIN_PASSWORD='choose-a-strong-password'
 ```
@@ -52,7 +52,7 @@ git clone https://github.com/abidals/odoo-Olares.git
 cd odoo-Olares
 olares-cli chart lint ./odoo
 olares-cli chart package ./odoo -o dist
-olares-cli market upload dist/odoo-1.0.0.tgz
+olares-cli market upload dist/odoo-1.0.2.tgz
 ```
 
 Then install `odoo` from the Local Sources upload bucket as above.

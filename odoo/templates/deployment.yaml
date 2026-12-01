@@ -62,7 +62,7 @@ spec:
           state=$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT state FROM ir_module_module WHERE name='base'" 2>/dev/null || true)
           if [ "$state" != "installed" ]; then
             echo "Initializing Odoo database $DB_NAME"
-            odoo -d "$DB_NAME" --init=base --stop-after-init --without-demo=all
+            odoo -d "$DB_NAME" --init=base --stop-after-init --without-demo
             export ODOO_FIRST_RUN=1
           else
             echo "Odoo database already initialized; refreshing settings"

@@ -8,7 +8,7 @@ Keep this file updated whenever the chart changes.
 | Field | Value |
 | --- | --- |
 | App name / id | `odoo` |
-| Chart version | `1.0.0` |
+| Chart version | `1.0.2` |
 | Upstream app | Odoo Community 20 |
 | App version | `20.0-20261123` |
 | Image | `docker.io/odoo:20.0-20261123` (official, multi-arch) |
@@ -200,4 +200,6 @@ olares-cli settings apps list
 
 | Chart | App | Date | Notes |
 | --- | --- | --- | --- |
+| 1.0.2 | 20.0-20261123 | 2026-12-01 | Hide the `mysubscription` Database section (`mysubscription.database=False`) so the My Subscription page does not call the blocked `/web/database/list` route |
+| 1.0.1 | 20.0-20261123 | 2026-12-01 | Use Odoo 20 `set_int`/`set_str`/`set_bool` parameter API; drop deprecated `without_demo=all`; recover admin account if a first-run init left the default login |
 | 1.0.0 | 20.0-20261123 | 2026-12-01 | Initial self-hosted Odoo Community 20 chart |
