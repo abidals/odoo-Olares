@@ -1,0 +1,81 @@
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: odoo-backup
+  namespace: "{{ .Release.Namespace }}"
+  labels:
+    app: odoo
+    app.kubernetes.io/name: odoo
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: odoo-backup
+            app.kubernetes.io/name: odoo
+            app.kubernetes.io/instance: {{ .Release.Name }}
+        spec:
+          restartPolicy: OnFailure
+          enableServiceLinks: false
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+          - name: backup
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+            imagePullPolicy: {{ .Values.image.pullPolicy }}
+            command:
+            - bash
+            - -c
+            - |
+              set -e
+              export HOME=/tmp
+              ts=$(date +%Y%m%d-%H%M%S)
+              PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -Fc -f "/backups/odoo-$ts.dump"
+              find /backups -name 'odoo-*.dump' -type f -mtime +{{ .Values.backup.retentionDays }} -delete
+              echo "Backup complete: /backups/odoo-$ts.dump"
+            env:
+            - name: DB_HOST
+              value: "{{ .Values.postgres.host }}"
+            - name: DB_PORT
+              value: "{{ .Values.postgres.port }}"
+            - name: DB_USER
+              value: "{{ .Values.postgres.username }}"
+            - name: DB_NAME
+              value: "{{ .Values.postgres.databases.odoo }}"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-config
+                  key: DB_PASSWORD
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: backups
+              mountPath: /backups
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                cpu: 500m
+                memory: 512Mi
+          volumes:
+          - name: backups
+            hostPath:
+              path: "{{ .Values.userspace.appData }}/backups"
+              type: DirectoryOrCreate
+{{- end }}

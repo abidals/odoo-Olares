@@ -1,0 +1,13 @@
+image:
+  repository: docker.io/odoo
+  tag: "20.0-20261123"
+  pullPolicy: IfNotPresent
+
+workloads:
+  odoo:
+    replicaCount: 1
+
+backup:
+  enabled: true
+  schedule: "0 3 * * *"
+  retentionDays: 14

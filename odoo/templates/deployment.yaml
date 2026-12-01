@@ -1,0 +1,179 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  namespace: "{{ .Release.Namespace }}"
+  labels:
+    app: odoo
+    app.kubernetes.io/name: odoo
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.workloads.odoo.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: odoo
+  template:
+    metadata:
+      labels:
+        app: odoo
+        app.kubernetes.io/name: odoo
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+      initContainers:
+      - name: init-permissions
+        image: beclab/aboveos-busybox:1.37.0
+        command:
+        - sh
+        - -c
+        - |
+          for d in /data /data/extra-addons /data/backups; do
+            mkdir -p "$d"
+            chown 1000:1000 "$d"
+          done
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+        - name: odoo-data
+          mountPath: /data
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+      - name: init-odoo
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command:
+        - bash
+        - -c
+        - |
+          set -e
+          export HOME=/var/lib/odoo
+          python3 /usr/local/bin/wait-for-psql.py --timeout=180
+          export PGPASSWORD="$DB_PASSWORD"
+          state=$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT state FROM ir_module_module WHERE name='base'" 2>/dev/null || true)
+          if [ "$state" != "installed" ]; then
+            echo "Initializing Odoo database $DB_NAME"
+            odoo -d "$DB_NAME" --init=base --stop-after-init --without-demo=all
+            export ODOO_FIRST_RUN=1
+          else
+            echo "Odoo database already initialized; refreshing settings"
+          fi
+          odoo shell -d "$DB_NAME" --no-http < /etc/odoo/init.py
+          echo "Odoo initialization complete"
+        env:
+        - name: HOME
+          value: /var/lib/odoo
+        - name: DB_HOST
+          value: "{{ .Values.postgres.host }}"
+        - name: DB_PORT
+          value: "{{ .Values.postgres.port }}"
+        - name: DB_USER
+          value: "{{ .Values.postgres.username }}"
+        - name: DB_NAME
+          value: "{{ .Values.postgres.databases.odoo }}"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Release.Name }}-config
+              key: DB_PASSWORD
+        - name: ADMIN_LOGIN
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Release.Name }}-config
+              key: ADMIN_LOGIN
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Release.Name }}-config
+              key: ADMIN_PASSWORD
+        - name: ODOO_PUBLIC_URL
+          value: "https://{{ .Values.domain.odoo }}"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: odoo-data
+          mountPath: /var/lib/odoo
+        - name: odoo-addons
+          mountPath: /mnt/extra-addons
+        - name: odoo-config
+          mountPath: /etc/odoo
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+      containers:
+      - name: odoo
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+        - name: HOME
+          value: /var/lib/odoo
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        ports:
+        - name: http
+          containerPort: 8069
+          protocol: TCP
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: odoo-data
+          mountPath: /var/lib/odoo
+        - name: odoo-addons
+          mountPath: /mnt/extra-addons
+        - name: odoo-config
+          mountPath: /etc/odoo
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            cpu: 300m
+            memory: 512Mi
+          limits:
+            cpu: "2"
+            memory: 4Gi
+      volumes:
+      - name: odoo-data
+        hostPath:
+          path: "{{ .Values.userspace.appData }}"
+          type: DirectoryOrCreate
+      - name: odoo-addons
+        hostPath:
+          path: "{{ .Values.userspace.appData }}/extra-addons"
+          type: DirectoryOrCreate
+      - name: odoo-config
+        secret:
+          secretName: {{ .Release.Name }}-config
+          items:
+          - key: odoo.conf
+            path: odoo.conf
+          - key: init.py
+            path: init.py
+      - name: tmp
+        emptyDir: {}

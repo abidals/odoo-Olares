@@ -1,0 +1,130 @@
+olaresManifest.version: '0.12.0'
+olaresManifest.type: app
+apiVersion: 'v3'
+
+workloadReplicas:
+  odoo: 1
+
+metadata:
+  name: odoo
+  appid: odoo
+  title: Odoo
+  description: All your business on one platform.
+  icon: https://raw.githubusercontent.com/abidals/odoo-Olares/main/icon.png
+  version: '1.0.0'
+  categories:
+  - workspace
+  tags:
+  - ecommerce
+  - crm
+  - finance
+  - erp
+
+permission:
+  appData: true
+
+spec:
+  versionName: '20.0-20261123'
+  runAsUser: true
+  upgradeDescription: |
+    Initial self-hosted Odoo Community 20 release. Runs the official multi-arch
+    Odoo image with Olares system PostgreSQL. Application filestore and the
+    configuration live on the app data volume, so they survive chart upgrades and
+    reinstalls, and a daily PostgreSQL dump is written to the app data volume.
+  developer: Odoo S.A.
+  website: https://www.odoo.com
+  sourceCode: https://github.com/odoo/odoo
+  submitter: abidals
+  doc: https://www.odoo.com/documentation/20.0/
+  license:
+  - text: LGPL-3.0
+    url: https://github.com/odoo/odoo?tab=License-1-ov-file#License-1-ov-file
+  locale:
+  - en-US
+  - ar
+  - zh-CN
+  - de-DE
+  - es-ES
+  - fr-FR
+  - it-IT
+  - ja-JP
+  fullDescription: |
+    **Overview**
+    Odoo is a suite of web based open source business applications. The apps can
+    be used as stand-alone applications, but they also integrate seamlessly so you
+    get a full-featured open-source ERP when you install several of them.
+
+    This chart deploys Odoo Community 20 on your own Olares using the official
+    upstream multi-arch image and the system PostgreSQL service. It is not the
+    Olares Market Odoo build.
+
+    **Administrator account**
+    You choose the administrator email and password on the install screen. The
+    account is created on first start, so there is no shared default password.
+
+    **Feature List**
+    E-commerce: catalog, product pages and online sales.
+    CRM: sales funnel, opportunities and expected revenue.
+    Sales: quotes, offers and customer acceptance.
+    Inventory: double-entry stock, traceability and replenishment.
+    Purchase: requests for quotation, purchase orders and supplier invoices.
+    Manufacturing: bills of materials, manufacturing orders and work orders.
+    Project: collaborative, real-time project management.
+    Marketing: mass mailings and campaign performance tracking.
+    Events: online events, conferences and webinars.
+    Invoicing: invoices, online payments and automated follow-ups.
+    Human Resources: recruitment, appraisals, timesheets, contracts, attendance.
+    Finance: analytic accounting, budgets, assets and multi-company consolidation.
+
+    **Data & backups**
+    The Odoo filestore, sessions and installed add-ons are stored in the app data
+    volume and persist across upgrades. A daily compressed database dump is
+    written to the app data volume and pruned after 14 days.
+  requiredMemory: 512Mi
+  limitedMemory: 4Gi
+  requiredDisk: 1Gi
+  limitedDisk: 20Gi
+  requiredCpu: 0.3
+  limitedCpu: 2
+  supportArch:
+  - amd64
+  - arm64
+
+options:
+  allowMultipleInstall: true
+  apiTimeout: 0
+  allowedOutboundPorts:
+  - 465
+  - 587
+  dependencies:
+  - name: olares
+    type: system
+    version: '>=1.12.6-0'
+
+entrances:
+- name: odoo
+  host: odoo
+  port: 8069
+  title: Odoo
+  icon: https://raw.githubusercontent.com/abidals/odoo-Olares/main/icon.png
+  openMethod: window
+  authLevel: public
+
+middleware:
+  postgres:
+    username: odoo
+    databases:
+    - name: odoo
+
+envs:
+- envName: ADMIN_EMAIL
+  required: true
+  type: email
+  editable: false
+  description: Odoo administrator login email
+- envName: ADMIN_PASSWORD
+  required: true
+  type: password
+  editable: false
+  regex: '^.{10,}$'
+  description: Odoo administrator password (minimum 10 characters)
